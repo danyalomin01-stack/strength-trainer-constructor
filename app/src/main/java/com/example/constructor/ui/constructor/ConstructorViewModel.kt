@@ -80,7 +80,7 @@ data class UiState(
 )
 data class CategoryItem(
     val title: String = "Рамы",
-    val selected: Boolean = true,
+    val selected: Boolean = false,
     val category: Category = Category.POWER_RACK,
 )
 data class EquipmentItem(
