@@ -1,65 +1,51 @@
 package com.example.constructor.ui.constructor
 
-import android.graphics.drawable.shapes.Shape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.mandatorySystemGesturesPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.constructor.R
-import com.google.android.filament.gltfio.Animator
+import com.example.constructor.ui.utils.formatPrice
 import io.github.sceneview.SceneView
 import io.github.sceneview.createDefaultCameraManipulator
 import io.github.sceneview.math.Position
@@ -67,7 +53,6 @@ import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberModelLoader
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -87,7 +72,7 @@ fun ConstructorScreen(
         topBar = { ConstructorTopAppBar(
             onClickBack = {onClickBack()}
         ) },
-        bottomBar = { ConstructorBottomAppBar() }
+        bottomBar = { ConstructorBottomAppBar(uiState) }
     ) {innerPadding->
         Column(
             modifier = Modifier
@@ -191,28 +176,49 @@ fun ConstructorScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = item.description,
+                                        text = "Описание: ${item.description}",
                                     )
                                     Text(
-                                        text = item.price,
+                                        text = "Цена: ${formatPrice(item.price)} ₽",
                                     )
                                 }
-                                IconButton(
-                                    onClick = {
-                                        viewModel.addSceneModel(item)
-                                    },
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = Color(0xff156fed),
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier
-                                        .weight(0.4f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null
-                                    )
+                                if(!item.selected){
+                                    IconButton(
+                                        onClick = {
+                                            viewModel.addSceneModel(item)
+                                        },
+                                        shape = RoundedCornerShape(20.dp),
+                                        colors = IconButtonDefaults.iconButtonColors(
+                                            containerColor = Color(0xff156fed),
+                                            contentColor = Color.White
+                                        ),
+                                        modifier = Modifier
+                                            .weight(0.4f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null
+                                        )
+                                    }
+                                }
+                                else{
+                                    IconButton(
+                                        onClick = {
+                                            viewModel.deleteSceneModel(item)
+                                        },
+                                        shape = RoundedCornerShape(20.dp),
+                                        colors = IconButtonDefaults.iconButtonColors(
+                                            containerColor = Color(0xfff01843),
+                                            contentColor = Color.White
+                                        ),
+                                        modifier = Modifier
+                                            .weight(0.4f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Remove,
+                                            contentDescription = null
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -276,30 +282,39 @@ fun ConstructorTopAppBar(
 
 @Composable
 fun ConstructorBottomAppBar(
-
+    uiState: UiState
 ){
     BottomAppBar(
         containerColor = Color.White,
-        modifier = Modifier.shadow(
+        modifier = Modifier
+
+            .shadow(
             elevation = 10.dp
-        )
+        ),
+        contentPadding = PaddingValues()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(15.dp)
+                .padding(horizontal = 15.dp)
         ) {
             Column(
-                modifier = Modifier.weight(2f)
+                modifier = Modifier.weight(2f).verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Цена: [цена]",
+                    text = "Цена: ${formatPrice(uiState.bottomBarUiState.totalAmount)} ₽",
                     fontSize = 15.sp
                 )
+
                 Text(
-                    text = "Опций: [кол-во]",
+                    text = "Опций: ${uiState.bottomBarUiState.quantity} шт.",
+                    fontSize = 15.sp
+                )
+
+                Text(
+                    text = "Габариты: ${uiState.bottomBarUiState.dimensions}",
                     fontSize = 15.sp
                 )
             }
