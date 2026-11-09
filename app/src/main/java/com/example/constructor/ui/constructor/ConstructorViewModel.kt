@@ -20,15 +20,19 @@ class ConstructorViewModel(): ViewModel() {
                 listCategories = state.listCategories.map {
                     it.copy(selected = it.category==item.category)
                 },
-                selectedCategory = item.category,
-                listItems = updateListItems(item.category)
             )
         }
+        updateListItems(item)
     }
-    private fun updateListItems(category: Category): List<EquipmentItem>{
-        return listItems.filter {
-            it.category == category
+    private fun updateListItems(item: CategoryItem){
+        _uiState.update { state ->
+            state.copy(
+                listItems = listItems.filter {
+                    it.category == item.category
+                }
+            )
         }
+
 
     }
     fun addSceneModel(item: EquipmentItem){
@@ -76,6 +80,12 @@ class ConstructorViewModel(): ViewModel() {
             }
         }
     }
+    fun reset(){
+        listItems = equipmentItems
+        _uiState.value = UiState()
+        updateSelected(CategoryItem())
+
+    }
     init{
         updateSelected(CategoryItem())
     }
@@ -84,7 +94,6 @@ data class UiState(
     val listCategories: List<CategoryItem> = list,
     val listItems: List<EquipmentItem> = emptyList(),
     val listModels: List<EquipmentItem> = emptyList(),
-    val selectedCategory: Category = Category.POWER_RACK,
     val bottomBarUiState: BottomBarUiState = BottomBarUiState(),
 )
 data class CategoryItem(
@@ -107,7 +116,6 @@ data class EquipmentItem(
 data class BottomBarUiState(
     val totalAmount: Double = 0.0,
     val quantity: Int = 0,
-    val dimensions: String = "Д × Ш × В"
 )
 
 enum class Category {

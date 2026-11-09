@@ -70,7 +70,8 @@ fun ConstructorScreen(
 
     Scaffold(
         topBar = { ConstructorTopAppBar(
-            onClickBack = {onClickBack()}
+            onClickBack = {onClickBack()},
+            onClickReset = {viewModel.reset()}
         ) },
         bottomBar = { ConstructorBottomAppBar(uiState) }
     ) {innerPadding->
@@ -233,7 +234,8 @@ fun ConstructorScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConstructorTopAppBar(
-    onClickBack: () -> Unit
+    onClickBack: () -> Unit,
+    onClickReset: () -> Unit,
 ){
     CenterAlignedTopAppBar(
         navigationIcon = {
@@ -265,7 +267,7 @@ fun ConstructorTopAppBar(
         },
         actions = {
             TextButton(
-                onClick = {},
+                onClick = {onClickReset()},
             ) {
                 Text(
                     text = "Сброс",
@@ -307,14 +309,8 @@ fun ConstructorBottomAppBar(
                     text = "Цена: ${formatPrice(uiState.bottomBarUiState.totalAmount)} ₽",
                     fontSize = 15.sp
                 )
-
                 Text(
                     text = "Опций: ${uiState.bottomBarUiState.quantity} шт.",
-                    fontSize = 15.sp
-                )
-
-                Text(
-                    text = "Габариты: ${uiState.bottomBarUiState.dimensions}",
                     fontSize = 15.sp
                 )
             }
