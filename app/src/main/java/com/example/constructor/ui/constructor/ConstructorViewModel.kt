@@ -97,6 +97,7 @@ data class UiState(
     val bottomBarUiState: BottomBarUiState = BottomBarUiState(),
 )
 data class CategoryItem(
+    val id: Int = 0,
     val title: String = "Рамы",
     val selected: Boolean = false,
     val category: Category = Category.POWER_RACK,
@@ -127,12 +128,12 @@ enum class Category {
     HANDLE
 }
 private val list = listOf(
-    CategoryItem("Рамы",category = Category.POWER_RACK),
-    CategoryItem("Модули", category = Category.MODULE),
-    CategoryItem("Навесные детали",category = Category.ATTACHED_PART),
-    CategoryItem("Скамьи",category = Category.BENCH),
-    CategoryItem("Платформы",category = Category.PLATFORM),
-    CategoryItem("Сменные рукоятки",category = Category.HANDLE),
+    CategoryItem(id = 0, title = "Рамы",category = Category.POWER_RACK),
+    CategoryItem(id = 1, title = "Модули", category = Category.MODULE),
+    CategoryItem(id = 2, title = "Навесные детали",category = Category.ATTACHED_PART),
+    CategoryItem(id = 3, title = "Скамьи",category = Category.BENCH),
+    CategoryItem(id = 4, title = "Платформы",category = Category.PLATFORM),
+    CategoryItem(id = 5, title = "Сменные рукоятки",category = Category.HANDLE),
 )
 private val equipmentItems = listOf(
     EquipmentItem(
