@@ -27,6 +27,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -132,7 +134,7 @@ fun ConstructorScreen(
                     .weight(1f)
             ) {
                 LazyRow() {
-                    items(uiState.listCategories){item->
+                    items(uiState.listCategories,key = {it.id}){item->
                         Button(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if(item.selected) Color.Blue else Color.White,
@@ -151,7 +153,7 @@ fun ConstructorScreen(
                     }
                 }
                 LazyColumn() {
-                    items(uiState.listItems){item ->
+                    items(uiState.listItems,key = { it.id }){item ->
                         Card(
                             modifier = Modifier.padding(10.dp)
                         ){
@@ -183,43 +185,27 @@ fun ConstructorScreen(
                                         text = "Цена: ${formatPrice(item.price)} ₽",
                                     )
                                 }
-                                if(!item.selected){
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.addSceneModel(item)
-                                        },
-                                        shape = RoundedCornerShape(20.dp),
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            containerColor = Color(0xff156fed),
-                                            contentColor = Color.White
-                                        ),
-                                        modifier = Modifier
-                                            .weight(0.4f)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = null
-                                        )
-                                    }
-                                }
-                                else{
-                                    IconButton(
-                                        onClick = {
+                                IconButton(
+                                    onClick = {
+                                        if (item.selected) {
                                             viewModel.deleteSceneModel(item)
-                                        },
-                                        shape = RoundedCornerShape(20.dp),
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            containerColor = Color(0xfff01843),
-                                            contentColor = Color.White
-                                        ),
-                                        modifier = Modifier
-                                            .weight(0.4f)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Remove,
-                                            contentDescription = null
-                                        )
-                                    }
+                                        } else {
+                                            viewModel.addSceneModel(item)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = if (item.selected) Color(0xfff01843)
+                                        else Color(0xff156fed),
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier.weight(0.4f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (item.selected) Icons.Default.Remove
+                                        else Icons.Default.Add,
+                                        contentDescription = null
+                                    )
                                 }
                             }
                         }
@@ -230,7 +216,6 @@ fun ConstructorScreen(
 
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConstructorTopAppBar(
