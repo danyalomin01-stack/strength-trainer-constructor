@@ -2,6 +2,7 @@ package com.example.constructor.ui.constructor
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -35,9 +37,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,7 +71,7 @@ fun ConstructorScreen(
     viewModel: ConstructorViewModel = viewModel()
 ){
     val uiState by viewModel.uiState.collectAsState()
-
+    var showAttachmentOptions by remember { mutableStateOf(true) }
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val coroutineScope  = rememberCoroutineScope()
@@ -133,80 +139,113 @@ fun ConstructorScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                LazyRow() {
-                    items(uiState.listCategories,key = {it.id}){item->
-                        Button(
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if(item.selected) Color.Blue else Color.White,
-                                contentColor = if(item.selected) Color.White else Color.Black
-                            ),
-                            border = BorderStroke(1.dp, Color.Gray),
-                            onClick = {
-                                viewModel.updateSelected(item)
-                            },
-                            modifier = Modifier.padding(5.dp)
-                        ) {
-                            Text(
-                                text = item.title,
-                            )
+                if(!showAttachmentOptions){
+                    LazyRow() {
+                        items(uiState.listCategories,key = {it.id}){item->
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if(item.selected) Color.Blue else Color.White,
+                                    contentColor = if(item.selected) Color.White else Color.Black
+                                ),
+                                border = BorderStroke(1.dp, Color.Gray),
+                                onClick = {
+                                    viewModel.updateSelected(item)
+                                },
+                                modifier = Modifier.padding(5.dp)
+                            ) {
+                                Text(
+                                    text = item.title,
+                                )
+                            }
+                        }
+                    }
+                    LazyColumn() {
+                        items(uiState.listItems,key = { it.id }){item ->
+                            Card(
+                                modifier = Modifier.padding(10.dp)
+                            ){
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(15.dp),
+                                    modifier = Modifier
+                                        .padding(12.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(item.image),
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .weight(0.8f)
+                                    )
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        modifier = Modifier.weight(2f)
+                                    ) {
+                                        Text(
+                                            text = item.name,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Описание: ${item.description}",
+                                        )
+                                        Text(
+                                            text = "Цена: ${formatPrice(item.price)} ₽",
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            if (item.selected) {
+                                                viewModel.deleteSceneModel(item)
+                                            } else {
+
+                                                viewModel.addSceneModel(item)
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(20.dp),
+                                        colors = IconButtonDefaults.iconButtonColors(
+                                            containerColor = if (item.selected) Color(0xfff01843)
+                                            else Color(0xff156fed),
+                                            contentColor = Color.White
+                                        ),
+                                        modifier = Modifier.weight(0.4f)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (item.selected) Icons.Default.Remove
+                                            else Icons.Default.Add,
+                                            contentDescription = null
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                LazyColumn() {
-                    items(uiState.listItems,key = { it.id }){item ->
-                        Card(
-                            modifier = Modifier.padding(10.dp)
-                        ){
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(15.dp),
-                                modifier = Modifier
-                                    .padding(12.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(item.image),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .weight(0.8f)
-                                )
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    modifier = Modifier.weight(2f)
+                else{
+                    IconButton(
+                        onClick = {showAttachmentOptions=!showAttachmentOptions},
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 25.dp, top = 8.dp)
+                    ) {
+                        LazyColumn() {
+                            items(2){it->
+                                Button(
+                                    onClick = {},
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = item.name,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Описание: ${item.description}",
-                                    )
-                                    Text(
-                                        text = "Цена: ${formatPrice(item.price)} ₽",
+                                        text = "Вариант ${it+1}"
                                     )
                                 }
-                                IconButton(
-                                    onClick = {
-                                        if (item.selected) {
-                                            viewModel.deleteSceneModel(item)
-                                        } else {
-                                            viewModel.addSceneModel(item)
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = if (item.selected) Color(0xfff01843)
-                                        else Color(0xff156fed),
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.weight(0.4f)
-                                ) {
-                                    Icon(
-                                        imageVector = if (item.selected) Icons.Default.Remove
-                                        else Icons.Default.Add,
-                                        contentDescription = null
-                                    )
-                                }
+
                             }
                         }
                     }
