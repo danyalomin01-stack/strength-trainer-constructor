@@ -110,12 +110,11 @@ data class EquipmentItem(
     val selected: Boolean,
     val category: Category,
     @DrawableRes  val image: Int,
-)
-data class SceneModel(
     val modelInstance: String,
     val scaleToUnits: Float,
     val position: Position,
 )
+
 data class BottomBarUiState(
     val totalAmount: Double = 0.0,
     val quantity: Int = 0,
