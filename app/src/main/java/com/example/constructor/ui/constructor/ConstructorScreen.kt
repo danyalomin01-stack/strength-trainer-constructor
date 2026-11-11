@@ -2,7 +2,6 @@ package com.example.constructor.ui.constructor
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,10 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,24 +29,21 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,7 +68,7 @@ fun ConstructorScreen(
     viewModel: ConstructorViewModel = viewModel()
 ){
     val uiState by viewModel.uiState.collectAsState()
-    var showAttachmentOptions by remember { mutableStateOf(true) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val coroutineScope  = rememberCoroutineScope()
@@ -81,13 +78,19 @@ fun ConstructorScreen(
             onClickBack = {onClickBack()},
             onClickReset = {viewModel.reset()}
         ) },
-        bottomBar = { ConstructorBottomAppBar(uiState) }
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
+        bottomBar = {
+            if(!viewModel.showAttachmentOptions) ConstructorBottomAppBar(uiState)
+        }
     ) {innerPadding->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(10.dp)
+
         ) {
             SceneView(
                 engine = engine,
@@ -114,12 +117,12 @@ fun ConstructorScreen(
                 uiState.listModels.forEach {
                     val model = rememberModelInstance(
                         modelLoader = modelLoader,
-                        assetFileLocation = it.modelInstance
+                        assetFileLocation = it.item.modelInstance
                     )
                     model?.let{model->
                         ModelNode(
                             modelInstance = model,
-                            scaleToUnits = it.scaleToUnits,
+                            scaleToUnits = it.item.scaleToUnits,
                             autoAnimate = false,
                             position = it.position,
                             apply = {
@@ -139,7 +142,7 @@ fun ConstructorScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if(!showAttachmentOptions){
+                if(!viewModel.showAttachmentOptions){
                     LazyRow() {
                         items(uiState.listCategories,key = {it.id}){item->
                             Button(
@@ -149,7 +152,7 @@ fun ConstructorScreen(
                                 ),
                                 border = BorderStroke(1.dp, Color.Gray),
                                 onClick = {
-                                    viewModel.updateSelected(item)
+                                    viewModel.updateSelectedCategory(item)
                                 },
                                 modifier = Modifier.padding(5.dp)
                             ) {
@@ -197,8 +200,11 @@ fun ConstructorScreen(
                                             if (item.selected) {
                                                 viewModel.deleteSceneModel(item)
                                             } else {
+                                                viewModel.addSceneModel(item,item.listPosition[0].position)
+                                                if(item.listPosition.size!=1){
+                                                    viewModel.updateItemSelectedList(item)
+                                                }
 
-                                                viewModel.addSceneModel(item)
                                             }
                                         },
                                         shape = RoundedCornerShape(20.dp),
@@ -222,30 +228,64 @@ fun ConstructorScreen(
                 }
                 else{
                     IconButton(
-                        onClick = {showAttachmentOptions=!showAttachmentOptions},
+                        onClick = {
+                            viewModel.deleteSceneModel(uiState.itemSelected)
+                            viewModel.updateShowAttachmentOptions()
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = null,
-
                         )
                     }
                     Column(
+                        verticalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(start = 25.dp, top = 8.dp)
                     ) {
                         LazyColumn() {
-                            items(2){it->
+                            itemsIndexed(
+                                uiState.itemSelected.listPosition,
+                            ){index, item->
                                 Button(
-                                    onClick = {},
-                                    modifier = Modifier.fillMaxWidth()
+                                    onClick = {
+                                        val itemOccupied = viewModel.changeOfPosition(uiState.itemSelected,item.position)
+                                        if(!itemOccupied.second){
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = "На этом месте уже стоит элемент: ${itemOccupied.first.name}"
+                                                )
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor =
+                                            if(item.selected) Color(0xff25e0f5) else Color.White,
+                                        contentColor =
+                                            if(item.selected) Color.White else Color.Black
+                                    ),
+                                    border = BorderStroke(1.dp, Color.Black),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Вариант ${it+1}"
+                                        text = "Вариант ${index+1}"
                                     )
                                 }
 
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.End,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = {viewModel.updateShowAttachmentOptions()}
+                            ) {
+                                Text(
+                                    text = "Выбрать"
+                                )
                             }
                         }
                     }

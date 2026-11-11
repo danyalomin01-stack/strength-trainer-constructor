@@ -1,6 +1,9 @@
 package com.example.constructor.ui.constructor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.example.constructor.R
 import io.github.sceneview.math.Position
@@ -9,12 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class ConstructorViewModel(): ViewModel() {
+class ConstructorViewModel: ViewModel() {
     private val _uiState: MutableStateFlow<UiState> = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+    var showAttachmentOptions by mutableStateOf(false)
 
     private var listItems = equipmentItems
-    fun updateSelected(item: CategoryItem){
+    fun updateSelectedCategory(item: CategoryItem){
         _uiState.update {state->
             state.copy(
                 listCategories = state.listCategories.map {
@@ -32,42 +36,74 @@ class ConstructorViewModel(): ViewModel() {
                 }
             )
         }
-
-
     }
-    fun addSceneModel(item: EquipmentItem){
-        if(_uiState.value.listModels.any{it.id==item.id}) return
+    fun updateShowAttachmentOptions(){
+        showAttachmentOptions = !showAttachmentOptions
+    }
+    fun updateItemSelectedList(item: EquipmentItem){
+        _uiState.update { state ->
+            state.copy(
+                itemSelected = item
+            )
+        }
+        updateShowAttachmentOptions()
+    }
+    fun addSceneModel(item: EquipmentItem, position: Position){
+        //if(_uiState.value.listModels.any{it.item.id==item.id}) return
+        if(_uiState.value.listModels.any{it.position==position}) return
 
-        listItems = updateItemSelected(listItems,item,true)
+        listItems = updateItemSelectedList(listItems,item,true)
 
         _uiState.update { state ->
             state.copy(
-                listModels = state.listModels + item,
+                listModels = state.listModels + SceneModel(item,position),
                 bottomBarUiState = state.bottomBarUiState.copy(
                     totalAmount = state.bottomBarUiState.totalAmount + item.price,
                     quantity = state.bottomBarUiState.quantity + 1
                 ),
-                listItems = updateItemSelected(state.listItems,item,true)
+                listItems = updateItemSelectedList(state.listItems,item,true)
             )
         }
+
     }
     fun deleteSceneModel(item: EquipmentItem){
-        if(_uiState.value.listModels.none{it.id==item.id}) return
+        //if(_uiState.value.listModels.none{it.item.id==item.id}) return
 
-        listItems = updateItemSelected(listItems,item,false)
+        listItems = updateItemSelectedList(listItems,item,false)
 
         _uiState.update { state ->
             state.copy(
-                listModels = state.listModels.filter { it.id != item.id },
+                listModels = state.listModels.filter { it.item.id != item.id },
                 bottomBarUiState = state.bottomBarUiState.copy(
                     totalAmount = state.bottomBarUiState.totalAmount - item.price,
                     quantity = state.bottomBarUiState.quantity - 1
                 ),
-                listItems = updateItemSelected(state.listItems,item,false)
+                listItems = updateItemSelectedList(state.listItems,item,false)
             )
         }
     }
-    private fun updateItemSelected(
+    fun changeOfPosition(item: EquipmentItem,position: Position): Pair<EquipmentItem, Boolean>{
+        _uiState.value.listModels.forEach{
+            if(it.position==position) return Pair(it.item,false)
+        }
+        _uiState.update { state ->
+            state.copy(
+                listModels = state.listModels.map {
+                    if (it.item.id == item.id)
+                        it.copy(position = position)
+                    else
+                        it
+                },
+                itemSelected = state.itemSelected.copy(
+                    listPosition = state.itemSelected.listPosition.map {
+                        it.copy(selected = it.position==position)
+                    }
+                )
+            )
+        }
+        return Pair(item,true)
+    }
+    private fun updateItemSelectedList(
         items: List<EquipmentItem>,
         item: EquipmentItem,
         selected: Boolean
@@ -81,20 +117,22 @@ class ConstructorViewModel(): ViewModel() {
         }
     }
     fun reset(){
+        if(showAttachmentOptions) showAttachmentOptions = !showAttachmentOptions
         listItems = equipmentItems
         _uiState.value = UiState()
-        updateSelected(CategoryItem())
+        updateSelectedCategory(CategoryItem())
 
     }
     init{
-        updateSelected(CategoryItem())
+        updateSelectedCategory(CategoryItem())
     }
 }
 data class UiState(
     val listCategories: List<CategoryItem> = list,
     val listItems: List<EquipmentItem> = emptyList(),
-    val listModels: List<EquipmentItem> = emptyList(),
+    val listModels: List<SceneModel> = emptyList(),
     val bottomBarUiState: BottomBarUiState = BottomBarUiState(),
+    val itemSelected: EquipmentItem = EquipmentItem()
 )
 data class CategoryItem(
     val id: Int = 0,
@@ -103,16 +141,24 @@ data class CategoryItem(
     val category: Category = Category.POWER_RACK,
 )
 data class EquipmentItem(
-    val id: Int,
-    val name: String,
-    val description: String,
-    val price: Double,
-    val selected: Boolean,
-    val category: Category,
-    @DrawableRes  val image: Int,
-    val modelInstance: String,
-    val scaleToUnits: Float,
+    val id: Int = -1,
+    val name: String = "",
+    val description: String = "",
+    val price: Double = 0.0,
+    val selected: Boolean = false,
+    val category: Category = Category.POWER_RACK,
+    @DrawableRes  val image: Int = -1,
+    val modelInstance: String = "",
+    val scaleToUnits: Float = 0.0f,
+    val listPosition: List<PositionItem> = emptyList(),
+)
+data class SceneModel(
+    val item: EquipmentItem,
+    val position: Position
+)
+data class PositionItem(
     val position: Position,
+    val selected: Boolean = false
 )
 
 data class BottomBarUiState(
@@ -127,6 +173,12 @@ enum class Category {
     BENCH,
     PLATFORM,
     HANDLE
+}
+
+enum class BindingPositionForAttached{
+    TOP,
+    MIDDLE,
+    BOTTOM
 }
 private val list = listOf(
     CategoryItem(id = 0, title = "Рамы",category = Category.POWER_RACK),
@@ -147,7 +199,12 @@ private val equipmentItems = listOf(
         image = R.drawable.power_rack,
         modelInstance = "models/power_rack.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf(
+            PositionItem(Position(),true),
+            PositionItem(Position(x=0.1f)),
+            PositionItem(Position())
+        )
+
     ),
     EquipmentItem(
         id = 2,
@@ -159,7 +216,7 @@ private val equipmentItems = listOf(
         image = R.drawable.handle_rope,
         modelInstance = "models/handle_rope.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 3,
@@ -171,7 +228,7 @@ private val equipmentItems = listOf(
         image = R.drawable.handle_v_grip,
         modelInstance = "models/handle_v_grip.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 4,
@@ -183,7 +240,7 @@ private val equipmentItems = listOf(
         image = R.drawable.handle_lat_bar,
         modelInstance = "models/handle_lat_bar.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 5,
@@ -195,7 +252,7 @@ private val equipmentItems = listOf(
         image = R.drawable.handle_straight_bar,
         modelInstance = "models/handle_straight_bar.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 6,
@@ -207,7 +264,7 @@ private val equipmentItems = listOf(
         image = R.drawable.bench,
         modelInstance = "models/bench.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 7,
@@ -219,7 +276,7 @@ private val equipmentItems = listOf(
         image = R.drawable.bench_adjustable,
         modelInstance = "models/bench_adjustable.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 8,
@@ -231,7 +288,7 @@ private val equipmentItems = listOf(
         image = R.drawable.j_hook,
         modelInstance = "models/j_hook.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 9,
@@ -243,7 +300,7 @@ private val equipmentItems = listOf(
         image = R.drawable.pullup_bar,
         modelInstance = "models/pullup_bar.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 10,
@@ -255,7 +312,7 @@ private val equipmentItems = listOf(
         image = R.drawable.safety_arm,
         modelInstance = "models/safety_arm.glb",
         scaleToUnits = 1f,
-        position = Position()
+        listPosition = listOf()
     ),
     EquipmentItem(
         id = 11,
@@ -267,7 +324,9 @@ private val equipmentItems = listOf(
         image = R.drawable.lat_pulldown,
         modelInstance = "models/lat_pulldown.glb",
         scaleToUnits = 0.86f,
-        position = Position(z = -0.233f)
+        listPosition = listOf(
+            PositionItem(Position(z = -0.23788f)),
+        )
     ),
     EquipmentItem(
         id = 12,
@@ -278,8 +337,10 @@ private val equipmentItems = listOf(
         category = Category.MODULE,
         image = R.drawable.low_row,
         modelInstance = "models/low_row.glb",
-        scaleToUnits = 1f,
-        position = Position()
+        scaleToUnits = 0.86f,
+        listPosition = listOf(
+            PositionItem(Position(z = -0.23788f))
+        )
     ),
     EquipmentItem(
         id = 13,
@@ -290,8 +351,10 @@ private val equipmentItems = listOf(
         category = Category.PLATFORM,
         image = R.drawable.platform,
         modelInstance = "models/platform.glb",
-        scaleToUnits = 1f,
-        position = Position()
+        scaleToUnits = 1.73f,
+        listPosition = listOf(
+            PositionItem(Position(y = -0.02163f, z = -0.04325f))
+        )
     ),
     EquipmentItem(
         id = 14,
@@ -302,7 +365,9 @@ private val equipmentItems = listOf(
         category = Category.PLATFORM,
         image = R.drawable.platform_foreman,
         modelInstance = "models/platform_foreman.glb",
-        scaleToUnits = 1f,
-        position = Position()
+        scaleToUnits = 1.6462f,
+        listPosition = listOf(
+            PositionItem(Position(y = -0.02163f, z = 0.10813f))
+        )
     ),
     )
