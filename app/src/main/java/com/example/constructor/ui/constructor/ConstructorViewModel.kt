@@ -61,7 +61,8 @@ class ConstructorViewModel: ViewModel() {
                     totalAmount = state.bottomBarUiState.totalAmount + item.price,
                     quantity = state.bottomBarUiState.quantity + 1
                 ),
-                listItems = updateItemSelectedList(state.listItems,item,true)
+                listItems = updateItemSelectedList(state.listItems,item,true),
+
             )
         }
 
@@ -86,20 +87,40 @@ class ConstructorViewModel: ViewModel() {
         _uiState.value.listModels.forEach{
             if(it.position==position) return Pair(it.item,false)
         }
-        _uiState.update { state ->
-            state.copy(
-                listModels = state.listModels.map {
-                    if (it.item.id == item.id)
-                        it.copy(position = position)
-                    else
-                        it
-                },
-                itemSelected = state.itemSelected.copy(
-                    listPosition = state.itemSelected.listPosition.map {
-                        it.copy(selected = it.position==position)
-                    }
+        if(_uiState.value.listModels.none{it.item.id == item.id}){
+            listItems = updateItemSelectedList(listItems,item,true)
+            _uiState.update { state ->
+                state.copy(
+                    listModels = state.listModels + SceneModel(item,position),
+                    bottomBarUiState = state.bottomBarUiState.copy(
+                        totalAmount = state.bottomBarUiState.totalAmount + item.price,
+                        quantity = state.bottomBarUiState.quantity + 1
+                    ),
+                    listItems = updateItemSelectedList(state.listItems,item,true),
+                    itemSelected = state.itemSelected.copy(
+                        listPosition = state.itemSelected.listPosition.map {
+                            it.copy(selected = it.position==position)
+                        }
+                    )
+                    )
+            }
+        }
+        else{
+            _uiState.update { state ->
+                state.copy(
+                    listModels = state.listModels.map {
+                        if (it.item.id == item.id)
+                            it.copy(position = position)
+                        else
+                            it
+                    },
+                    itemSelected = state.itemSelected.copy(
+                        listPosition = state.itemSelected.listPosition.map {
+                            it.copy(selected = it.position==position)
+                        }
+                    )
                 )
-            )
+            }
         }
         return Pair(item,true)
     }
@@ -200,7 +221,7 @@ private val equipmentItems = listOf(
         modelInstance = "models/power_rack.glb",
         scaleToUnits = 1f,
         listPosition = listOf(
-            PositionItem(Position(),true),
+            PositionItem(Position()),
             PositionItem(Position(x=0.1f)),
             PositionItem(Position())
         )
@@ -286,7 +307,7 @@ private val equipmentItems = listOf(
         selected = false,
         category = Category.ATTACHED_PART,
         image = R.drawable.j_hook,
-        modelInstance = "models/j_hook.glb",
+        modelInstance = "models/j_hook_pair.glb",
         scaleToUnits = 1f,
         listPosition = listOf()
     ),
@@ -299,8 +320,11 @@ private val equipmentItems = listOf(
         category = Category.ATTACHED_PART,
         image = R.drawable.pullup_bar,
         modelInstance = "models/pullup_bar.glb",
-        scaleToUnits = 1f,
-        listPosition = listOf()
+        scaleToUnits = 0.6215f,
+        listPosition = listOf(
+            PositionItem(Position(x = 0f, y = 0.85f, z = 0.23788f)),
+            PositionItem(Position(x = 0f, y = 0.61f, z = 0.23788f)),
+        )
     ),
     EquipmentItem(
         id = 10,
@@ -310,9 +334,12 @@ private val equipmentItems = listOf(
         selected = false,
         category = Category.ATTACHED_PART,
         image = R.drawable.safety_arm,
-        modelInstance = "models/safety_arm.glb",
-        scaleToUnits = 1f,
-        listPosition = listOf()
+        modelInstance = "models/safety_arm_pair.glb",
+        scaleToUnits = 0.515f,
+        listPosition = listOf(
+            PositionItem(Position(x = 0f, y = 0.61f, z = 0.23788f)),
+            PositionItem(Position(x = 0f, y = 0.2f, z = 0.23788f)),
+        )
     ),
     EquipmentItem(
         id = 11,

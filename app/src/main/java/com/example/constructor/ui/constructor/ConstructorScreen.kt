@@ -3,9 +3,11 @@ package com.example.constructor.ui.constructor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,10 +38,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -200,24 +206,23 @@ fun ConstructorScreen(
                                             if (item.selected) {
                                                 viewModel.deleteSceneModel(item)
                                             } else {
-                                                viewModel.addSceneModel(item,item.listPosition[0].position)
                                                 if(item.listPosition.size!=1){
                                                     viewModel.updateItemSelectedList(item)
                                                 }
-
+                                                else{
+                                                    viewModel.addSceneModel(item,item.listPosition[0].position)
+                                                }
                                             }
                                         },
                                         shape = RoundedCornerShape(20.dp),
                                         colors = IconButtonDefaults.iconButtonColors(
-                                            containerColor = if (item.selected) Color(0xfff01843)
-                                            else Color(0xff156fed),
+                                            containerColor = if (item.selected) Color(0xfff01843) else Color(0xff156fed),
                                             contentColor = Color.White
                                         ),
                                         modifier = Modifier.weight(0.4f)
                                     ) {
                                         Icon(
-                                            imageVector = if (item.selected) Icons.Default.Remove
-                                            else Icons.Default.Add,
+                                            imageVector = if (item.selected) Icons.Default.Remove else Icons.Default.Add,
                                             contentDescription = null
                                         )
                                     }
@@ -227,16 +232,34 @@ fun ConstructorScreen(
                     }
                 }
                 else{
-                    IconButton(
-                        onClick = {
-                            viewModel.deleteSceneModel(uiState.itemSelected)
-                            viewModel.updateShowAttachmentOptions()
-                        },
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                        )
+                        IconButton(
+                            onClick = {
+                                viewModel.deleteSceneModel(uiState.itemSelected)
+                                viewModel.updateShowAttachmentOptions()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Выберите вариант крепления",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
                     }
                     Column(
                         verticalArrangement = Arrangement.SpaceBetween,
