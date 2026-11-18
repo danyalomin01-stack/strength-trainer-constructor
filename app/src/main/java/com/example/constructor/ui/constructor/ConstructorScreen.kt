@@ -3,15 +3,12 @@ package com.example.constructor.ui.constructor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -38,14 +35,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -55,15 +49,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.constructor.ui.utils.formatPrice
+import com.google.android.filament.Engine
+import com.google.android.filament.LightManager
+import com.google.android.filament.RenderableManager
 import io.github.sceneview.SceneView
 import io.github.sceneview.createDefaultCameraManipulator
+import io.github.sceneview.createMaterialLoader
+import io.github.sceneview.geometries.Geometry
+import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
+import io.github.sceneview.node.GeometryNode
+import io.github.sceneview.node.LineNode
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberModelLoader
+import io.github.sceneview.safeDestroyGeometry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -73,10 +78,41 @@ fun ConstructorScreen(
     onClickBack: () -> Unit,
     viewModel: ConstructorViewModel = viewModel()
 ){
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
+    val materialLoader = rememberMaterialLoader(engine)
+    val lineMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            Color.Black,
+        )
+    }
+    fun createArrowGeometry(engine: Engine): Geometry {
+        val vertices = listOf(
+            Geometry.Vertex(
+                position = Position(-0.015f, 0.015f, 0f),
+                normal = Direction(0f, 0f, 1f)
+            ),
+            Geometry.Vertex(
+                position = Position(0.015f, 0.015f, 0f),
+                normal = Direction(0f, 0f, 1f)
+            ),
+            Geometry.Vertex(
+                position = Position(0f, -0.015f, 0f),
+                normal = Direction(0f, 0f, 1f)
+            )
+        )
+
+        return Geometry.Builder()
+            .vertices(vertices)
+            .indices(listOf(0, 1, 2, 2, 1, 0))
+            .build(engine)
+    }
+    val arrowGeometry = remember(engine) {
+        createArrowGeometry(engine)
+    }
+
     val coroutineScope  = rememberCoroutineScope()
 
     Scaffold(
@@ -96,15 +132,22 @@ fun ConstructorScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(10.dp)
-
         ) {
+            DisposableEffect(arrowGeometry) {
+                onDispose {
+                    engine.safeDestroyGeometry(arrowGeometry)
+                }
+            }
             SceneView(
+                materialLoader = materialLoader,
                 engine = engine,
                 modelLoader = modelLoader,
+                mainLightNode = null,
                 cameraManipulator = rememberCameraManipulator(
                     creator = {
                         createDefaultCameraManipulator(
                             eyePosition = Position(0f,1f,1f),
+                            //targetPosition = Position()
                         ).apply {
                             minZoomDistanceFactor = 0.5f
                             maxZoomDistanceFactor = 1.2f
@@ -120,6 +163,37 @@ fun ConstructorScreen(
                         elevation = 1.dp
                     )
             ) {
+                LightNode(
+                    type = LightManager.Type.DIRECTIONAL,
+                    apply = {
+                        direction(0.4f, -1f, -0.5f)
+                        intensity(33_000f)
+                        color(1f, 0.98f, 0.95f)
+                        castShadows(false)
+                    }
+                )
+                LightNode(type = LightManager.Type.DIRECTIONAL, apply = {
+                    direction(-0.6f, -0.4f, 0.7f); intensity(15_000f); castShadows(false)
+                })
+                LineNode(
+                    start = Position(-0.5f,0f,0f),
+                    end = Position(-0.5f,1f,0f),
+                    materialInstance = lineMaterial
+                )
+                MeshNode(
+                    primitiveType = RenderableManager.PrimitiveType.TRIANGLES,
+                    vertexBuffer = arrowGeometry.vertexBuffer,
+                    indexBuffer = arrowGeometry.indexBuffer,
+                    boundingBox = arrowGeometry.boundingBox,
+                    materialInstance = lineMaterial,
+                    apply = {
+                        position = Position(-0.5f, 0f, 0f)
+                    }
+                )
+
+
+
+
                 uiState.listModels.forEach {
                     val model = rememberModelInstance(
                         modelLoader = modelLoader,
@@ -267,17 +341,19 @@ fun ConstructorScreen(
                             .fillMaxSize()
                             .padding(start = 25.dp, top = 8.dp)
                     ) {
-                        LazyColumn() {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f)
+                        ) {
                             itemsIndexed(
                                 uiState.itemSelected.listPosition,
                             ){index, item->
                                 Button(
                                     onClick = {
-                                        val itemOccupied = viewModel.changeOfPosition(uiState.itemSelected,item.position)
-                                        if(!itemOccupied.second){
+                                        val itemOccupied = viewModel.changePosition(uiState.itemSelected,item.position)
+                                        if(itemOccupied!=null){
                                             coroutineScope.launch {
                                                 snackbarHostState.showSnackbar(
-                                                    message = "На этом месте уже стоит элемент: ${itemOccupied.first.name}"
+                                                    message = "На этом месте уже стоит элемент: ${itemOccupied.name}"
                                                 )
                                             }
                                         }
@@ -390,7 +466,9 @@ fun ConstructorBottomAppBar(
                 .padding(horizontal = 15.dp)
         ) {
             Column(
-                modifier = Modifier.weight(2f).verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .weight(2f)
+                    .verticalScroll(rememberScrollState())
             ) {
                 Text(
                     text = "Цена: ${formatPrice(uiState.bottomBarUiState.totalAmount)} ₽",
