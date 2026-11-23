@@ -1,10 +1,7 @@
 package com.example.constructor.domain.model
 
-enum class Category {
-    POWER_RACK,
-    MODULE,
-    ATTACHED_PART,
-    BENCH,
-    PLATFORM,
-    HANDLE
-}
+data class Category(
+    val id: Int = 0,
+    val title: String = "Рамы",
+    val category: CategoryType = CategoryType.POWER_RACK,
+)

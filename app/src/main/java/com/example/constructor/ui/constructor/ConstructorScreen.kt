@@ -1,11 +1,13 @@
 package com.example.constructor.ui.constructor
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,18 +53,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.constructor.domain.model.Bounds3D
+import com.example.constructor.domain.model.CategoryType
+import com.example.constructor.domain.model.findConflict
+import com.example.constructor.ui.constructor.mapper.toPosition
+import com.example.constructor.ui.constructor.model.ConstructorViewModelFactory
 import com.example.constructor.ui.utils.formatPrice
 import com.google.android.filament.Engine
 import com.google.android.filament.LightManager
 import com.google.android.filament.RenderableManager
 import io.github.sceneview.SceneView
 import io.github.sceneview.createDefaultCameraManipulator
-import io.github.sceneview.createMaterialLoader
 import io.github.sceneview.geometries.Geometry
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
-import io.github.sceneview.node.GeometryNode
-import io.github.sceneview.node.LineNode
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberMaterialLoader
@@ -76,7 +80,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun ConstructorScreen(
     onClickBack: () -> Unit,
-    viewModel: ConstructorViewModel = viewModel()
+    viewModel: ConstructorViewModel = viewModel(factory = ConstructorViewModelFactory.Factory)
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -117,7 +121,10 @@ fun ConstructorScreen(
 
     Scaffold(
         topBar = { ConstructorTopAppBar(
-            onClickBack = {onClickBack()},
+            onClickBack = {
+                onClickBack()
+                viewModel.reset()
+            },
             onClickReset = {viewModel.reset()}
         ) },
         snackbarHost = {
@@ -165,57 +172,103 @@ fun ConstructorScreen(
             ) {
                 LightNode(
                     type = LightManager.Type.DIRECTIONAL,
-                    apply = {
-                        direction(0.4f, -1f, -0.5f)
-                        intensity(33_000f)
-                        color(1f, 0.98f, 0.95f)
-                        castShadows(false)
-                    }
+                    intensity = 50_000f,
+                    direction = Direction(-1f, -1f, -1f)
                 )
-                LightNode(type = LightManager.Type.DIRECTIONAL, apply = {
-                    direction(-0.6f, -0.4f, 0.7f); intensity(15_000f); castShadows(false)
-                })
-                LineNode(
-                    start = Position(-0.5f,0f,0f),
-                    end = Position(-0.5f,1f,0f),
-                    materialInstance = lineMaterial
-                )
-                MeshNode(
-                    primitiveType = RenderableManager.PrimitiveType.TRIANGLES,
-                    vertexBuffer = arrowGeometry.vertexBuffer,
-                    indexBuffer = arrowGeometry.indexBuffer,
-                    boundingBox = arrowGeometry.boundingBox,
-                    materialInstance = lineMaterial,
+                LightNode(
+                    type = LightManager.Type.POINT,
+                    position = Position(2f, 2f, 2f),
                     apply = {
-                        position = Position(-0.5f, 0f, 0f)
+                        intensity(20_000f)
+                        color(1f, 0.95f, 0.9f)
+                        falloff(8f)
                     }
                 )
 
+//                LightNode(
+//                    type = LightManager.Type.DIRECTIONAL,
+//                    apply = {
+//                        direction(0.4f, -1f, -0.5f)
+//                        intensity(33_000f)
+//                        color(1f, 0.98f, 0.95f)
+//                        castShadows(false)
+//                    }
+//                )
+//                LightNode(type = LightManager.Type.DIRECTIONAL, apply = {
+//                    direction(-0.6f, -0.4f, 0.7f); intensity(15_000f); castShadows(false)
+//                })
+//                LineNode(
+//                    start = Position(-0.5f,0f,0f),
+//                    end = Position(-0.5f,1f,0f),
+//                    materialInstance = lineMaterial
+//                )
+//                MeshNode(
+//                    primitiveType = RenderableManager.PrimitiveType.TRIANGLES,
+//                    vertexBuffer = arrowGeometry.vertexBuffer,
+//                    indexBuffer = arrowGeometry.indexBuffer,
+//                    boundingBox = arrowGeometry.boundingBox,
+//                    materialInstance = lineMaterial,
+//                    apply = {
+//                        position = Position(-0.5f, 0f, 0f)
+//                    }
+//                )
 
-
-
-                uiState.listModels.forEach {
+                uiState.configuration.equipment.forEach {
                     val model = rememberModelInstance(
                         modelLoader = modelLoader,
-                        assetFileLocation = it.item.modelInstance
+                        assetFileLocation = it.equipment.modelInstance
                     )
                     model?.let{model->
+                        val position = it.attachmentPoint.position.toPosition()
+                        val rotation = it.attachmentPoint.rotation.toPosition()
                         ModelNode(
                             modelInstance = model,
-                            scaleToUnits = it.item.scaleToUnits,
+                            scaleToUnits = it.equipment.scaleToUnits,
                             autoAnimate = false,
-                            position = it.position,
-                            apply = {
-                                val duration = model.animator.getAnimationDuration(0)
-                                coroutineScope.launch {
-                                    playAnimation(0)
-                                    delay(((duration * 1000f) - 15f).toLong().milliseconds)
-                                    stopAnimation(0)
-                                }
+                            position = position,
+                            rotation = rotation
+                        ){
+                            val modelNode = parentNode as io.github.sceneview.node.ModelNode
+
+                            LaunchedEffect(modelNode, position,rotation) {
+                                val box = modelNode.worldBoundingBox
+                                val bounds = Bounds3D(
+                                    minX = box.center[0] - box.halfExtent[0],
+                                    maxX = box.center[0] + box.halfExtent[0],
+                                    minY = box.center[1] - box.halfExtent[1],
+                                    maxY = box.center[1] + box.halfExtent[1],
+                                    minZ = box.center[2] - box.halfExtent[2],
+                                    maxZ = box.center[2] + box.halfExtent[2]
+                                )
+                                viewModel.updateBounds(it.equipment.id, bounds)
                             }
-                        )
+                        }
                     }
                 }
+
+//                val model = rememberModelInstance(
+//                    modelLoader = modelLoader,
+//                    assetFileLocation = "models/rack-cable-attachment.glb"
+//                )
+//                model?.let{model->
+//                    ModelNode(
+//                        modelInstance = model,
+//                        scaleToUnits = 1f,
+//                        autoAnimate = false,
+//                        position = Position(),
+//                    )
+//                }
+                SphereNode(
+                    radius = 0.02f,
+                    position = Position(),
+                    materialInstance = lineMaterial
+                )
+                SphereNode(
+                    radius = 0.02f,
+                    position = Position(z = -0.5750493f),
+                    materialInstance = lineMaterial
+                )
+
             }
             Column(
                 modifier = Modifier
@@ -224,26 +277,47 @@ fun ConstructorScreen(
             ) {
                 if(!viewModel.showAttachmentOptions){
                     LazyRow() {
-                        items(uiState.listCategories,key = {it.id}){item->
-                            Button(
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if(item.selected) Color.Blue else Color.White,
-                                    contentColor = if(item.selected) Color.White else Color.Black
-                                ),
-                                border = BorderStroke(1.dp, Color.Gray),
-                                onClick = {
-                                    viewModel.updateSelectedCategory(item)
-                                },
-                                modifier = Modifier.padding(5.dp)
-                            ) {
-                                Text(
-                                    text = item.title,
-                                )
+                        if(uiState.configuration.baseEquipment == null) {
+                            item {
+                                Button(
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color.Blue,
+                                        contentColor = Color.White
+                                    ),
+                                    border = BorderStroke(1.dp, Color.Gray),
+                                    onClick = {},
+                                    modifier = Modifier.padding(5.dp)
+                                ) {
+                                    Text(
+                                        text = "Базовые конструкции",
+                                    )
+                                }
+                            }
+                        }
+                        else{
+                            items(uiState.listCategories,key = {it.category.id}){item->
+                                if(item.category.category != CategoryType.POWER_RACK){
+                                    Button(
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if(item.selected) Color.Blue else Color.White,
+                                            contentColor = if(item.selected) Color.White else Color.Black
+                                        ),
+                                        border = BorderStroke(1.dp, Color.Gray),
+                                        onClick = {
+                                            viewModel.updateEquipmentList(item.category.category)
+                                        },
+                                        modifier = Modifier.padding(5.dp)
+                                    ) {
+                                        Text(
+                                            text = item.category.title,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                     LazyColumn() {
-                        items(uiState.listItems,key = { it.id }){item ->
+                        items(uiState.listItems,key = { it.equipment.id }){item ->
                             Card(
                                 modifier = Modifier.padding(10.dp)
                             ){
@@ -259,32 +333,39 @@ fun ConstructorScreen(
                                         modifier = Modifier
                                             .weight(0.8f)
                                     )
+
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(2.dp),
                                         modifier = Modifier.weight(2f)
                                     ) {
                                         Text(
-                                            text = item.name,
+                                            text = item.equipment.name,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "Описание: ${item.description}",
+                                            text = "Описание: ${item.equipment.description}",
                                         )
                                         Text(
-                                            text = "Цена: ${formatPrice(item.price)} ₽",
+                                            text = "Цена: ${formatPrice(item.equipment.price)} ₽",
                                         )
                                     }
                                     IconButton(
                                         onClick = {
-                                            if (item.selected) {
-                                                viewModel.deleteSceneModel(item)
-                                            } else {
-                                                if(item.listPosition.size!=1){
-                                                    viewModel.updateItemSelectedList(item)
+                                            if (item.selected) viewModel.deleteEquipment(item.equipment)
+                                            else {
+                                                if(item.equipment.category == CategoryType.POWER_RACK){
+                                                    viewModel.addEquipment(item.equipment,item.position)
+                                                    viewModel.updateEquipmentList(CategoryType.MODULE)
                                                 }
                                                 else{
-                                                    viewModel.addSceneModel(item,item.listPosition[0].position)
+                                                    if(item.equipment.listPosition.size!=1) viewModel.updateItemSelectedList(item)
+                                                    else{
+                                                        val busy = viewModel.addEquipment(item.equipment,item.position)
+                                                        if(busy != null) coroutineScope.launch {
+                                                            snackbarHostState.showSnackbar(message = "На этом месте уже стоит элемент: ${busy.name}")
+                                                        }
+                                                    }
                                                 }
                                             }
                                         },
@@ -313,7 +394,7 @@ fun ConstructorScreen(
                     ) {
                         IconButton(
                             onClick = {
-                                viewModel.deleteSceneModel(uiState.itemSelected)
+                                viewModel.deleteEquipment(uiState.itemSelected.equipment)
                                 viewModel.updateShowAttachmentOptions()
                             },
                         ) {
@@ -347,17 +428,10 @@ fun ConstructorScreen(
                             itemsIndexed(
                                 uiState.itemSelected.listPosition,
                             ){index, item->
+                                val busy = uiState.configuration.findConflict(uiState.itemSelected.equipment, item.attachmentPoint)
                                 Button(
-                                    onClick = {
-                                        val itemOccupied = viewModel.changePosition(uiState.itemSelected,item.position)
-                                        if(itemOccupied!=null){
-                                            coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    message = "На этом месте уже стоит элемент: ${itemOccupied.name}"
-                                                )
-                                            }
-                                        }
-                                    },
+                                    enabled = busy == null,
+                                    onClick = {viewModel.addEquipment(uiState.itemSelected.equipment,item.attachmentPoint)},
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor =
                                             if(item.selected) Color(0xff25e0f5) else Color.White,
@@ -369,10 +443,9 @@ fun ConstructorScreen(
                                         .fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Вариант ${index+1}"
+                                        text = if(busy == null) "Вариант ${index+1}" else "Занято: ${busy.name}"
                                     )
                                 }
-
                             }
                         }
                         Row(
@@ -447,52 +520,70 @@ fun ConstructorTopAppBar(
 
 @Composable
 fun ConstructorBottomAppBar(
-    uiState: UiState
+    uiState: ConstructorUiState
 ){
     BottomAppBar(
         containerColor = Color.White,
         modifier = Modifier
-
             .shadow(
             elevation = 10.dp
         ),
         contentPadding = PaddingValues()
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp)
+            .padding(horizontal = 15.dp)
         ) {
             Column(
                 modifier = Modifier
                     .weight(2f)
                     .verticalScroll(rememberScrollState())
             ) {
+                val dimensions = uiState.bottomBarUiState.totalDimensions
                 Text(
-                    text = "Цена: ${formatPrice(uiState.bottomBarUiState.totalAmount)} ₽",
-                    fontSize = 15.sp
+                    text = "Габариты В %.2f м × Ш %.2f м × Г %.2f м".format(dimensions.height,dimensions.width, dimensions.depth,),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.padding(vertical = 3.dp))
+                Text(
+                    text = "Итого",
+                    fontSize = 12.sp,
+
                 )
                 Text(
-                    text = "Опций: ${uiState.bottomBarUiState.quantity} шт.",
-                    fontSize = 15.sp
+                    text = "${formatPrice(uiState.bottomBarUiState.totalAmount)} ₽",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
+
             }
-            Button(
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "Далее"
-                )
+            Column {
+                Button(
+                    onClick = {},
+                ) {
+                    Text(
+                        text = "Далее"
+                    )
+                }
             }
         }
     }
 }
 
+//@Preview(showBackground = true, fontScale = 1f)
+//@Composable
+//fun ConstructorScreenPreview(){
+//    ConstructorScreen({})
+//}
 @Preview(showBackground = true, fontScale = 1f)
 @Composable
-fun ConstructorScreenPreview(){
-    ConstructorScreen({})
+fun ConstructorBottomAppBarPreview(){
+    ConstructorBottomAppBar(
+        ConstructorUiState(
+        )
+    )
 }

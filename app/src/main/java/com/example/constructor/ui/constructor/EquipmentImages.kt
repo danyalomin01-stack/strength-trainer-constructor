@@ -1,0 +1,18 @@
+package com.example.constructor.ui.constructor
+
+import com.example.constructor.R
+
+object EquipmentImages {
+    val images = mapOf(
+        1 to R.drawable.rack_pr4000,
+        2 to R.drawable.rack_pr5000,
+        3 to R.drawable.multi_grip,
+        4 to R.drawable.multi_grip,
+        5 to R.drawable.j_cups_standard,
+        6 to R.drawable.j_cups_standard,
+        7 to R.drawable.j_cups_lowered,
+        8 to R.drawable.lat_low_row,
+        9 to R.drawable.lat_low_row
+    )
+    val placeholder = R.drawable.placeholder
+}
