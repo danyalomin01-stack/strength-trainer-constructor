@@ -324,11 +324,28 @@ class EquipmentRepositoryImpl: EquipmentRepository {
                     //id = 2,
                     position = EquipmentPosition(0f, 0f, -0.133421f),
                     zone = Zone(Face.INSIDE, 0.02975f, 0.97025f),
-
                     ),
             ),
             dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
             compatibleRackIds = listOf(2),
+        ),
+        Equipment(
+            id = 16,
+            name = "FOREMAN FR‑872.2",
+            description = "",
+            price = 376_799.0,
+            category = CategoryType.PLATFORM,
+            modelInstance = "models/rack-lifting-platform.glb",
+            scaleToUnits = 1.048556f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0f, 0f),
+                    zone = Zone(Face.FLOOR, 0f, 0.021085f),
+                    ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(1,2),
         ),
     )
 }

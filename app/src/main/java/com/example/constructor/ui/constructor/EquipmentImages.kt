@@ -18,8 +18,8 @@ object EquipmentImages {
         12 to R.drawable.safety_pin_pipe_card,
         13 to R.drawable.safety_pin_pipe_card,
         14 to R.drawable.safety_strap_card,
-        15 to R.drawable.smith_attachment_card
-
+        15 to R.drawable.smith_attachment_card,
+        16 to R.drawable.rack_lifting_platform_card,
     )
     val placeholder = R.drawable.placeholder
 }
