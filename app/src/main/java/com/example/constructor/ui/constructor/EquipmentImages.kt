@@ -12,7 +12,14 @@ object EquipmentImages {
         6 to R.drawable.j_cups_standard,
         7 to R.drawable.j_cups_lowered,
         8 to R.drawable.lat_low_row,
-        9 to R.drawable.lat_low_row
+        9 to R.drawable.lat_low_row,
+        10 to R.drawable.safety_flip_down_card,
+        11 to R.drawable.safety_flip_down_card,
+        12 to R.drawable.safety_pin_pipe_card,
+        13 to R.drawable.safety_pin_pipe_card,
+        14 to R.drawable.safety_strap_card,
+        15 to R.drawable.smith_attachment_card
+
     )
     val placeholder = R.drawable.placeholder
 }

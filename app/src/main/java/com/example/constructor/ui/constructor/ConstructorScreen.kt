@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import com.google.android.filament.RenderableManager
 import io.github.sceneview.SceneView
 import io.github.sceneview.createDefaultCameraManipulator
 import io.github.sceneview.geometries.Geometry
+import io.github.sceneview.gesture.CameraGestureDetector
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
 import io.github.sceneview.rememberCameraManipulator
@@ -122,8 +124,13 @@ fun ConstructorScreen(
     Scaffold(
         topBar = { ConstructorTopAppBar(
             onClickBack = {
-                onClickBack()
-                viewModel.reset()
+                if(uiState.configuration.baseEquipment == null){
+                    onClickBack()
+                    viewModel.reset()
+                }
+                else{
+                    viewModel.reset()
+                }
             },
             onClickReset = {viewModel.reset()}
         ) },
@@ -146,19 +153,20 @@ fun ConstructorScreen(
                 }
             }
             SceneView(
+                autoCenterContent = false,
                 materialLoader = materialLoader,
                 engine = engine,
                 modelLoader = modelLoader,
                 mainLightNode = null,
                 cameraManipulator = rememberCameraManipulator(
                     creator = {
-                        createDefaultCameraManipulator(
+                        CameraGestureDetector.DefaultCameraManipulator(
                             eyePosition = Position(0f,1f,1f),
-                            //targetPosition = Position()
+                            targetPosition = Position(0f,0.5f,0f),
+                            pinchZoomSpeed = 0.01f
                         ).apply {
                             minZoomDistanceFactor = 0.5f
-                            maxZoomDistanceFactor = 1.2f
-
+                            maxZoomDistanceFactor = 1.4f
                         }
                     }
                 ),
@@ -214,33 +222,35 @@ fun ConstructorScreen(
 //                )
 
                 uiState.configuration.equipment.forEach {
-                    val model = rememberModelInstance(
-                        modelLoader = modelLoader,
-                        assetFileLocation = it.equipment.modelInstance
-                    )
-                    model?.let{model->
-                        val position = it.attachmentPoint.position.toPosition()
-                        val rotation = it.attachmentPoint.rotation.toPosition()
-                        ModelNode(
-                            modelInstance = model,
-                            scaleToUnits = it.equipment.scaleToUnits,
-                            autoAnimate = false,
-                            position = position,
-                            rotation = rotation
-                        ){
-                            val modelNode = parentNode as io.github.sceneview.node.ModelNode
+                    key(it.equipment.id) {
+                        val model = rememberModelInstance(
+                            modelLoader = modelLoader,
+                            assetFileLocation = it.equipment.modelInstance
+                        )
+                        model?.let{model->
+                            val position = it.attachmentPoint.position.toPosition()
+                            val rotation = it.attachmentPoint.rotation.toPosition()
+                            ModelNode(
+                                modelInstance = model,
+                                scaleToUnits = it.equipment.scaleToUnits,
+                                autoAnimate = false,
+                                position = position,
+                                rotation = rotation
+                            ){
+                                val modelNode = parentNode as io.github.sceneview.node.ModelNode
 
-                            LaunchedEffect(modelNode, position,rotation) {
-                                val box = modelNode.worldBoundingBox
-                                val bounds = Bounds3D(
-                                    minX = box.center[0] - box.halfExtent[0],
-                                    maxX = box.center[0] + box.halfExtent[0],
-                                    minY = box.center[1] - box.halfExtent[1],
-                                    maxY = box.center[1] + box.halfExtent[1],
-                                    minZ = box.center[2] - box.halfExtent[2],
-                                    maxZ = box.center[2] + box.halfExtent[2]
-                                )
-                                viewModel.updateBounds(it.equipment.id, bounds)
+                                LaunchedEffect(modelNode, position,rotation) {
+                                    val box = modelNode.worldBoundingBox
+                                    val bounds = Bounds3D(
+                                        minX = box.center[0] - box.halfExtent[0],
+                                        maxX = box.center[0] + box.halfExtent[0],
+                                        minY = box.center[1] - box.halfExtent[1],
+                                        maxY = box.center[1] + box.halfExtent[1],
+                                        minZ = box.center[2] - box.halfExtent[2],
+                                        maxZ = box.center[2] + box.halfExtent[2]
+                                    )
+                                    viewModel.updateBounds(it.equipment.id, bounds)
+                                }
                             }
                         }
                     }
@@ -258,16 +268,16 @@ fun ConstructorScreen(
 //                        position = Position(),
 //                    )
 //                }
-                SphereNode(
-                    radius = 0.02f,
-                    position = Position(),
-                    materialInstance = lineMaterial
-                )
-                SphereNode(
-                    radius = 0.02f,
-                    position = Position(z = -0.5750493f),
-                    materialInstance = lineMaterial
-                )
+//                SphereNode(
+//                    radius = 0.02f,
+//                    position = Position(),
+//                    materialInstance = lineMaterial
+//                )
+//                SphereNode(
+//                    radius = 0.02f,
+//                    position = Position(z = -0.5750493f),
+//                    materialInstance = lineMaterial
+//                )
 
             }
             Column(
@@ -319,7 +329,7 @@ fun ConstructorScreen(
                     LazyColumn() {
                         items(uiState.listItems,key = { it.equipment.id }){item ->
                             Card(
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(8.dp)
                             ){
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

@@ -103,11 +103,6 @@ class ConstructorViewModel(
         recalculateDimensions()
     }
 
-    fun removeBounds(itemId: Int) {
-        boundsByItemId.remove(itemId)
-        recalculateDimensions()
-    }
-
     private fun recalculateDimensions() {
         var result: Pair<Dimensions, Bounds3D>? = null
 

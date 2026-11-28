@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ConstructorTheme {
+            ConstructorTheme(darkTheme = false, dynamicColor = false) {
                 AppNavigation()
             }
         }

@@ -221,7 +221,114 @@ class EquipmentRepositoryImpl: EquipmentRepository {
             dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
             compatibleRackIds = listOf(2),
         ),
+        Equipment(
+            id = 10,
+            name = "FLIP-DOWN",
+            description = "",
+            price = 15_699.0,
+            category = CategoryType.SAFETIES,
+            modelInstance = "models/safety-flip-down.glb",
+            scaleToUnits = 0.598283f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0.282283f, 0f),
+                    zone = Zone(Face.INSIDE, 0.26325f, 0.33171f)
+                ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(1),
+        ),
+        Equipment(
+            id = 11,
+            name = "FLIP-DOWN",
+            description = "",
+            price = 19_799.0,
+            category = CategoryType.SAFETIES,
+            modelInstance = "models/safety-flip-down.glb",
+            scaleToUnits = 0.598283f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0.287489f, 0f),
+                    zone = Zone(Face.INSIDE, 0.26846f, 0.33692f)
+                ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(2),
+        ),
+        Equipment(
+            id = 12,
+            name = "PIN-PIPE",
+            description = "",
+            price = 5_799.0,
+            category = CategoryType.SAFETIES,
+            modelInstance = "models/safety-pin-pipe.glb",
+            scaleToUnits = 0.531409f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0.282283f, 0f),
+                    zone = Zone(Face.INSIDE, 0.24863f, 0.29227f)
+                ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(1),
+        ),
+        Equipment(
+            id = 13,
+            name = "PIN-PIPE",
+            description = "",
+            price = 7_899.0,
+            category = CategoryType.SAFETIES,
+            modelInstance = "models/safety-pin-pipe.glb",
+            scaleToUnits = 0.531409f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0.287489f, 0f),
+                    zone = Zone(Face.INSIDE, 0.25383f, 0.29748f)
+                ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(2),
+        ),
+        Equipment(
+            id = 14,
+            name = "STRAP SAFETIES 2.0",
+            description = "",
+            price = 13_999.0,
+            category = CategoryType.SAFETIES,
+            modelInstance = "models/safety-strap-pr5000.glb",
+            scaleToUnits = 0.560149f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0.287489f, 0f),
+                    zone = Zone(Face.INSIDE, 0.23456f, 0.30717f)
+                ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(2),
+        ),
+        Equipment(
+            id = 15,
+            name = "Машина Смита",
+            description = "",
+            price = 82_299.0,
+            category = CategoryType.MODULE,
+            modelInstance = "models/smith-attachment-pr5000.glb",
+            scaleToUnits = 0.940507f,
+            listPosition = listOf(
+                AttachmentPoint(
+                    //id = 2,
+                    position = EquipmentPosition(0f, 0f, -0.133421f),
+                    zone = Zone(Face.INSIDE, 0.02975f, 0.97025f),
 
-
+                    ),
+            ),
+            dimensions = Dimensions(width = 1.2568f, height = 2.3365f, depth = 1.2342f),
+            compatibleRackIds = listOf(2),
+        ),
     )
 }
