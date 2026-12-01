@@ -8,5 +8,4 @@ enum class CategoryType {
     J_CUPS,
     BENCH,
     PLATFORM,
-    HANDLE
 }
