@@ -1,17 +1,12 @@
 package com.example.constructor.ui.constructor
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.constructor.data.repository.ConstructorRepositoryImpl
-import com.example.constructor.data.repository.EquipmentRepositoryImpl
 import com.example.constructor.domain.model.AttachmentPoint
 import com.example.constructor.domain.model.Bounds3D
-import com.example.constructor.domain.model.Category
 import com.example.constructor.domain.model.CategoryType
 import com.example.constructor.domain.model.Dimensions
 import com.example.constructor.domain.model.Equipment
@@ -24,17 +19,14 @@ import com.example.constructor.domain.usecase.constructor.GetConfigurationUseCas
 import com.example.constructor.domain.usecase.constructor.ResetConfigurationUseCase
 import com.example.constructor.domain.usecase.equipment.GetCategoriesUseCase
 import com.example.constructor.domain.usecase.equipment.GetEquipmentUseCase
-import com.example.constructor.ui.constructor.model.BottomBarUiState
 import com.example.constructor.ui.constructor.model.CategoryItem
 import com.example.constructor.ui.constructor.model.EquipmentItem
-import com.example.constructor.ui.constructor.model.PositionItem
-import kotlinx.coroutines.Job
+import com.example.constructor.ui.constructor.model.AttachmentOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.collections.copy
 
 class ConstructorViewModel(
     private val addEquipmentUseCase: AddEquipmentUseCase,
@@ -83,8 +75,8 @@ class ConstructorViewModel(
                         },
                         image = EquipmentImages.images[equipment.id] ?: EquipmentImages.placeholder,
                         position = equipment.listPosition[0],
-                        listPosition = equipment.listPosition.map {
-                            PositionItem(
+                        attachmentOptions = equipment.listPosition.map {
+                            AttachmentOption(
                                 attachmentPoint = it
                             )
                         }
@@ -125,7 +117,7 @@ class ConstructorViewModel(
         _uiState.update { state ->
             state.copy(
                 itemSelected = state.itemSelected.copy(
-                    listPosition = state.itemSelected.listPosition.map {
+                    attachmentOptions = state.itemSelected.attachmentOptions.map {
                         it.copy(
                             selected = it.attachmentPoint == attachmentPoint
                         )
