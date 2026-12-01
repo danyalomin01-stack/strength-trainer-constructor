@@ -9,6 +9,5 @@ data class Equipment(
     val modelInstance: String = "",
     val scaleToUnits: Float = 0f,
     val listPosition: List<AttachmentPoint> = emptyList(),
-    val dimensions: Dimensions = Dimensions(),
     val compatibleRackIds: List<Int> = emptyList(),
 )
