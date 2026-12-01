@@ -4,5 +4,6 @@ enum class Face {
     FRONT,
     REAR,
     INSIDE,
-    FLOOR
+    FLOOR,
+    BENCH
 }
