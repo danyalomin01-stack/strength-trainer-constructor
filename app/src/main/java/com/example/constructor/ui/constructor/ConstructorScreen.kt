@@ -2,6 +2,7 @@ package com.example.constructor.ui.constructor
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,6 +30,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardColors
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -133,7 +137,7 @@ fun ConstructorScreen(
                             pinchZoomSpeed = 0.01f
                         ).apply {
                             minZoomDistanceFactor = 0.5f
-                            maxZoomDistanceFactor = 1.4f
+                            maxZoomDistanceFactor = 1.5f
                         }
                     }
                 ),
@@ -234,35 +238,10 @@ fun ConstructorScreen(
                         }
                     )
                     itemForDetails?.let { item ->
-                        Dialog(onDismissRequest = { itemForDetails = null }) {
-                            Card {
-                                Column(
-                                    modifier = Modifier
-                                        .padding(20.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Text(
-                                        text = item.equipment.name,
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Image(
-                                        painter = painterResource(item.image),
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(140.dp)
-                                    )
-                                    Text(
-                                        text = item.equipment.description,
-                                        fontSize = 12.sp
-                                    )
-                                    TextButton(onClick = { itemForDetails = null }) {
-                                        Text("Закрыть")
-                                    }
-                                }
-                            }
-                        }
+                        EquipmentDetailsDialog(
+                            item = item,
+                            onDismiss = { itemForDetails = null }
+                        )
                     }
                 }
                 else{
@@ -284,6 +263,42 @@ fun ConstructorScreen(
 }
 
 @Composable
+private fun EquipmentDetailsDialog(
+    item: EquipmentItem,
+    onDismiss: () -> Unit
+){
+    Dialog(onDismissRequest = onDismiss) {
+        Card {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = item.equipment.name,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Image(
+                    painter = painterResource(item.image),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                )
+                Text(
+                    text = item.equipment.description,
+                    fontSize = 12.sp
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("Закрыть")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EquipmentCatalog(
     hasRack: Boolean,
     categories: List<CategoryItem>,
@@ -295,17 +310,17 @@ private fun EquipmentCatalog(
     LazyRow{
         if(!hasRack) {
             item {
-                Button(
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Blue,
-                        contentColor = Color.White
-                    ),
-                    border = BorderStroke(1.dp, Color.Gray),
-                    onClick = {},
-                    modifier = Modifier.padding(5.dp)
+                Surface(
+                    color = Color.Blue,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.padding(5.dp),
+                    border = BorderStroke(1.dp, Color.Gray)
                 ) {
                     Text(
                         text = "Базовые конструкции",
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
