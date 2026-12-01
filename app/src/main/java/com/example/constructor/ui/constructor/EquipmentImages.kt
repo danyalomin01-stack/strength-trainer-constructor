@@ -20,6 +20,9 @@ object EquipmentImages {
         14 to R.drawable.safety_strap_card,
         15 to R.drawable.smith_attachment_card,
         16 to R.drawable.rack_lifting_platform_card,
+        17 to R.drawable.foreman_fw701_card,
+        18 to R.drawable.iron_king_ik110_card,
+        19 to R.drawable.yousteel_skr1_card,
     )
     val placeholder = R.drawable.placeholder
 }
