@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.constructor.domain.model.AttachmentPoint
 import com.example.constructor.domain.model.Bounds3D
 import com.example.constructor.domain.model.CategoryType
+import com.example.constructor.domain.model.ConfiguredEquipment
 import com.example.constructor.domain.model.ConstructorConfiguration
 import com.example.constructor.domain.model.Dimensions
 import com.example.constructor.domain.model.Equipment
@@ -95,8 +96,6 @@ fun ConstructorScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var itemForDetails by remember { mutableStateOf<EquipmentItem?>(null) }
-    val engine = rememberEngine()
-    val modelLoader = rememberModelLoader(engine)
     val coroutineScope  = rememberCoroutineScope()
 
     Scaffold(
@@ -124,81 +123,11 @@ fun ConstructorScreen(
                 .padding(innerPadding)
                 .padding(10.dp)
         ) {
-            SceneView(
-                autoCenterContent = false,
-                engine = engine,
-                modelLoader = modelLoader,
-                mainLightNode = null,
-                cameraManipulator = rememberCameraManipulator(
-                    creator = {
-                        CameraGestureDetector.DefaultCameraManipulator(
-                            eyePosition = Position(0f,1f,1f),
-                            targetPosition = Position(0f,0.5f,0f),
-                            pinchZoomSpeed = 0.01f
-                        ).apply {
-                            minZoomDistanceFactor = 0.5f
-                            maxZoomDistanceFactor = 1.5f
-                        }
-                    }
-                ),
-                isOpaque = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .shadow(
-                        elevation = 1.dp
-                    )
-            ) {
-                LightNode(
-                    type = LightManager.Type.DIRECTIONAL,
-                    intensity = 50_000f,
-                    direction = Direction(-1f, -1f, -1f)
-                )
-                LightNode(
-                    type = LightManager.Type.POINT,
-                    position = Position(2f, 2f, 2f),
-                    apply = {
-                        intensity(20_000f)
-                        color(1f, 0.95f, 0.9f)
-                        falloff(8f)
-                    }
-                )
-
-                uiState.configuration.equipment.forEach {
-                    key(it.equipment.id) {
-                        val model = rememberModelInstance(
-                            modelLoader = modelLoader,
-                            assetFileLocation = it.equipment.modelInstance
-                        )
-                        model?.let{model->
-                            val position = it.attachmentPoint.position.toPosition()
-                            val rotation = it.attachmentPoint.rotation.toPosition()
-                            ModelNode(
-                                modelInstance = model,
-                                scaleToUnits = it.equipment.scaleToUnits,
-                                autoAnimate = false,
-                                position = position,
-                                rotation = rotation
-                            ){
-                                val modelNode = parentNode as io.github.sceneview.node.ModelNode
-
-                                LaunchedEffect(modelNode, position,rotation) {
-                                    val box = modelNode.worldBoundingBox
-                                    val bounds = Bounds3D(
-                                        minX = box.center[0] - box.halfExtent[0],
-                                        maxX = box.center[0] + box.halfExtent[0],
-                                        minY = box.center[1] - box.halfExtent[1],
-                                        maxY = box.center[1] + box.halfExtent[1],
-                                        minZ = box.center[2] - box.halfExtent[2],
-                                        maxZ = box.center[2] + box.halfExtent[2]
-                                    )
-                                    viewModel.updateBounds(it.equipment.id, bounds)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ConstructorScene(
+                equipments = uiState.configuration.equipment,
+                onBoundsChanged = viewModel::updateBounds,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -259,6 +188,87 @@ fun ConstructorScreen(
             }
         }
 
+    }
+}
+
+@Composable
+private fun ConstructorScene(
+    equipments: List<ConfiguredEquipment>,
+    onBoundsChanged: (Int, Bounds3D) -> Unit,
+    modifier: Modifier = Modifier
+){
+    val engine = rememberEngine()
+    SceneView(
+        engine = engine,
+        autoCenterContent = false,
+        mainLightNode = null,
+        cameraManipulator = rememberCameraManipulator(
+            creator = {
+                CameraGestureDetector.DefaultCameraManipulator(
+                    eyePosition = Position(0f,1f,1f),
+                    targetPosition = Position(0f,0.5f,0f),
+                    pinchZoomSpeed = 0.01f
+                ).apply {
+                    minZoomDistanceFactor = 0.5f
+                    maxZoomDistanceFactor = 1.5f
+                }
+            }
+        ),
+        isOpaque = false,
+        modifier = modifier
+            .shadow(
+                elevation = 1.dp
+            )
+    ) {
+        LightNode(
+            type = LightManager.Type.DIRECTIONAL,
+            intensity = 50_000f,
+            direction = Direction(-1f, -1f, -1f)
+        )
+        LightNode(
+            type = LightManager.Type.POINT,
+            position = Position(2f, 2f, 2f),
+            apply = {
+                intensity(20_000f)
+                color(1f, 0.95f, 0.9f)
+                falloff(8f)
+            }
+        )
+
+        equipments.forEach { placed ->
+            key(placed.equipment.id) {
+                val model = rememberModelInstance(
+                    modelLoader = modelLoader,
+                    assetFileLocation = placed.equipment.modelInstance
+                )
+                model?.let{instance->
+                    val position = placed.attachmentPoint.position.toPosition()
+                    val rotation = placed.attachmentPoint.rotation.toPosition()
+                    ModelNode(
+                        modelInstance = instance,
+                        scaleToUnits = placed.equipment.scaleToUnits,
+                        autoAnimate = false,
+                        position = position,
+                        rotation = rotation
+                    ){
+                        val modelNode = parentNode as io.github.sceneview.node.ModelNode
+
+                        LaunchedEffect(modelNode, position,rotation) {
+                            val box = modelNode.worldBoundingBox
+                            val bounds = Bounds3D(
+                                minX = box.center[0] - box.halfExtent[0],
+                                maxX = box.center[0] + box.halfExtent[0],
+                                minY = box.center[1] - box.halfExtent[1],
+                                maxY = box.center[1] + box.halfExtent[1],
+                                minZ = box.center[2] - box.halfExtent[2],
+                                maxZ = box.center[2] + box.halfExtent[2]
+                            )
+                            onBoundsChanged(placed.equipment.id, bounds)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
