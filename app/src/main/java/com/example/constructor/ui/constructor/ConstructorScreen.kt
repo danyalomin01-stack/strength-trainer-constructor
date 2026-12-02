@@ -2,7 +2,6 @@ package com.example.constructor.ui.constructor
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -30,7 +28,6 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,10 +66,8 @@ import com.example.constructor.domain.model.CategoryType
 import com.example.constructor.domain.model.ConfiguredEquipment
 import com.example.constructor.domain.model.ConstructorConfiguration
 import com.example.constructor.domain.model.Dimensions
-import com.example.constructor.domain.model.Equipment
 import com.example.constructor.domain.model.findConflict
 import com.example.constructor.ui.constructor.mapper.toPosition
-import com.example.constructor.ui.constructor.model.AttachmentOption
 import com.example.constructor.ui.constructor.model.CategoryItem
 import com.example.constructor.ui.constructor.model.ConstructorViewModelFactory
 import com.example.constructor.ui.constructor.model.EquipmentItem
@@ -85,7 +80,6 @@ import io.github.sceneview.math.Position
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
-import io.github.sceneview.rememberModelLoader
 import kotlinx.coroutines.launch
 
 @Composable
